@@ -1,5 +1,20 @@
 const predictionService = require("../services/prediction.service");
 
+// Comprobar el estado del servicio
+function health(req, res) {
+    res.status(200).json({
+        status: "ok",
+        service: "prediction-service"
+    });
+}
+
+// Comprobar si el modelo está cargado
+function ready(req, res) {
+    res.status(predictionService.isReady() ? 200 : 503).json({
+        ready: predictionService.isReady()
+    });
+}
+
 // Consultar características
 function getFeatures(req, res) {
     res.json({
@@ -10,17 +25,11 @@ function getFeatures(req, res) {
 // Procesar petición de predicción
 async function predict(req, res) {
     try {
-        const { features } = req.body || {};
+        const { features, ...meta } = req.body || {};
 
-        const {prediction, latencyMs} =
-                await predictionService.predict(features);
+        const result = await predictionService.predict(features, meta);
 
-        res.json({
-            predictionId: 0,
-            prediction: prediction,
-            timestamp:0,
-            latencyMs:latencyMs
-        });
+        res.status(201).json(result);
 
     } catch (error) {
         console.error(error);
@@ -34,6 +43,8 @@ async function predict(req, res) {
 }
 
 module.exports = {
+    health,
+    ready,
     getFeatures,
     predict
 };
